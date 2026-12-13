@@ -24,11 +24,15 @@ A lightweight, open-source Firefox extension + local Go Native Messaging host fo
 
 ### Step 2: Install the Local Companion Host (`rcdl-host`)
 
-#### Windows (PowerShell)
+#### Windows (Double-Click Installer — Recommended)
+Download and run **[RClickDL-Host-Setup.exe](https://github.com/SecretLUL/RClickDL/releases/latest/download/RClickDL-Host-Setup.exe)** (no admin rights, Git, or Go required).
+- Installs `rcdl-host.exe` to `%LOCALAPPDATA%\RClickDL`, registers Firefox Native Messaging, and installs missing `yt-dlp` & `ffmpeg` via `winget`.
+- *Note:* Because this open-source installer is unsigned, Windows SmartScreen may ask for confirmation (*More info → Run anyway*).
+
+**Or via PowerShell (1 command):**
 ```powershell
 irm https://raw.githubusercontent.com/SecretLUL/RClickDL/main/scripts/install.ps1 | iex
 ```
-Downloads the prebuilt `rcdl-host.exe` from [GitHub Releases](https://github.com/SecretLUL/RClickDL/releases/latest), registers Firefox Native Messaging, and offers to install `yt-dlp` and `ffmpeg` via `winget`.
 
 #### Linux (Bash)
 ```bash

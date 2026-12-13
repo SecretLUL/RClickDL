@@ -32,12 +32,19 @@
       </div>
 
       <div id="panel-win" class="os-panel">
-        <p class="step-label">1. Open <strong>PowerShell</strong> and run this command:</p>
-        <div class="cmd-box">
-          <code id="cmd-win">irm https://raw.githubusercontent.com/SecretLUL/RClickDL/main/scripts/install.ps1 | iex</code>
-          <button id="copy-win" class="copy-btn" type="button">Copy</button>
+        <p class="step-label">1. Download and run the Windows installer (no admin rights or terminal required):</p>
+        <div class="download-cta">
+          <a class="btn btn-download" href="https://github.com/SecretLUL/RClickDL/releases/latest/download/RClickDL-Host-Setup.exe" target="_blank" rel="noopener noreferrer">Download RClickDL-Host-Setup.exe</a>
         </div>
-        <p class="note">Downloads the prebuilt <code>rcdl-host.exe</code> from GitHub Releases, registers it with Firefox, and can install <code>yt-dlp</code> &amp; <code>ffmpeg</code> via <code>winget</code>. No Go or Git required.</p>
+        <p class="note">Installs <code>rcdl-host.exe</code>, registers Firefox Native Messaging, and installs missing <code>yt-dlp</code> &amp; <code>ffmpeg</code> via <code>winget</code>. If Windows SmartScreen appears (unsigned open-source app), click <strong>More info → Run anyway</strong>.</p>
+
+        <details class="alt-box">
+          <summary>Prefer PowerShell? Install with 1 command</summary>
+          <div class="cmd-box">
+            <code id="cmd-win">irm https://raw.githubusercontent.com/SecretLUL/RClickDL/main/scripts/install.ps1 | iex</code>
+            <button id="copy-win" class="copy-btn" type="button">Copy</button>
+          </div>
+        </details>
       </div>
 
       <div id="panel-linux" class="os-panel hidden">
