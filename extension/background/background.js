@@ -455,10 +455,27 @@ function broadcastState() {
     });
 }
 
-browser.runtime.onMessage.addListener((msg) => {
+browser.runtime.onMessage.addListener((msg, sender) => {
   if (!msg || typeof msg !== "object") return undefined;
 
   switch (msg.type) {
+    case "START_CONTENT_DOWNLOAD":
+      return (async () => {
+        const rawUrl = typeof msg.url === "string" ? msg.url.trim() : "";
+        if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+          return { ok: false, error: "Invalid video URL." };
+        }
+        await startDownload({
+          url: rawUrl,
+          pageUrl: typeof msg.pageUrl === "string" && msg.pageUrl ? msg.pageUrl : sender?.tab?.url || rawUrl,
+          mediaIndex: Number.isInteger(msg.mediaIndex) && msg.mediaIndex >= 1 ? msg.mediaIndex : 1,
+          platform: typeof msg.platform === "string" ? msg.platform : "",
+          mode: msg.mode === "audio" ? "audio" : "video",
+          cookieStoreId: sender?.tab?.cookieStoreId,
+          incognito: Boolean(sender?.tab?.incognito),
+        });
+        return { ok: true };
+      })();
     case "GET_STATE":
       return (async () => ({
         active: Array.from(activeJobs.values()),

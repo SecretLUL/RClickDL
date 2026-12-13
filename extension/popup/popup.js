@@ -23,6 +23,7 @@ const el = {
   setEmbedThumbnail: document.getElementById("set-embedThumbnail"),
   setCookiePolicy: document.getElementById("set-cookiePolicy"),
   setMenuStyle: document.getElementById("set-menuStyle"),
+  setInjectCustomMenus: document.getElementById("set-injectCustomMenus"),
   setShowOnAllPages: document.getElementById("set-showOnAllPages"),
   setNotifyOnComplete: document.getElementById("set-notifyOnComplete"),
   setNotifyOnError: document.getElementById("set-notifyOnError"),
@@ -395,6 +396,7 @@ function populateSettings(s) {
   el.setEmbedThumbnail.checked = s.embedThumbnail !== false;
   el.setCookiePolicy.value = s.cookiePolicy || "smart";
   el.setMenuStyle.value = s.menuStyle || "single";
+  el.setInjectCustomMenus.checked = s.injectCustomMenus !== false;
   el.setShowOnAllPages.checked = Boolean(s.showOnAllPages);
   el.setNotifyOnComplete.checked = s.notifyOnComplete !== false;
   el.setNotifyOnError.checked = s.notifyOnError !== false;
@@ -411,6 +413,7 @@ function readSettingsFromUI() {
     embedThumbnail: el.setEmbedThumbnail.checked,
     cookiePolicy: el.setCookiePolicy.value,
     menuStyle: el.setMenuStyle.value,
+    injectCustomMenus: el.setInjectCustomMenus.checked,
     showOnAllPages: el.setShowOnAllPages.checked,
     notifyOnComplete: el.setNotifyOnComplete.checked,
     notifyOnError: el.setNotifyOnError.checked,
@@ -442,6 +445,7 @@ for (const ctrl of [
   el.setEmbedThumbnail,
   el.setCookiePolicy,
   el.setMenuStyle,
+  el.setInjectCustomMenus,
   el.setShowOnAllPages,
   el.setNotifyOnComplete,
   el.setNotifyOnError,

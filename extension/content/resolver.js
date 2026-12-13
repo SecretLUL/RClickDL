@@ -753,6 +753,52 @@
     return resolveGeneric(target, stack, info, Boolean(showOnAllPages));
   }
 
+  // Expose resolver to sibling content script (custom_menu.js) in the isolated extension world.
+  globalThis.__rcdlResolveAtEvent = function resolveAtEvent(event) {
+    let elements = [];
+    try {
+      elements = document.elementsFromPoint(event.clientX, event.clientY) || [];
+    } catch {
+      elements = event.target ? [event.target] : [];
+    }
+    const target = event.target || elements[0] || null;
+    lastClick = {
+      x: event.clientX,
+      y: event.clientY,
+      target,
+      elements,
+      timestamp: Date.now(),
+    };
+
+    const anchor = target?.closest?.("a[href]") || elements.find((el) => el?.tagName === "A" && el.href);
+    const videoEl = findVideoInStack(target, elements);
+    const info = {
+      linkUrl: anchor?.href || "",
+      srcUrl: videoEl?.currentSrc || videoEl?.src || "",
+      pageUrl: location.href,
+      mediaType: videoEl ? "video" : "",
+    };
+
+    const host = location.hostname.toLowerCase();
+    let res;
+    if (hostMatches(host, ["x.com", "twitter.com"])) {
+      res = resolveX(target, elements, info);
+    } else if (hostMatches(host, ["youtube.com", "youtu.be"])) {
+      res = resolveYouTube(target, elements, info);
+    } else if (hostMatches(host, ["instagram.com"])) {
+      res = resolveInstagram(target, elements, info);
+    } else if (hostMatches(host, ["tiktok.com"])) {
+      res = resolveTikTok(target, elements, info);
+    } else {
+      res = resolveGeneric(target, elements, info, false);
+    }
+
+    return {
+      ...res,
+      pageUrl: location.href,
+    };
+  };
+
   browser.runtime.onMessage.addListener((msg) => {
     if (!msg || typeof msg !== "object") return undefined;
 

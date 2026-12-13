@@ -14,6 +14,7 @@ export const DEFAULT_SETTINGS = {
   embedThumbnail: true,       // embed thumbnail as cover art for audio downloads
   cookiePolicy: "smart",      // "smart" | "always" | "never"
   menuStyle: "single",        // "single" (1-click + Shift for audio) | "submenu"
+  injectCustomMenus: true,    // auto-inject into custom player right-click menus (YouTube, X, etc.)
   showOnAllPages: false,      // true = show context menu on any page as yt-dlp fallback
   outputDir: "",              // empty = OS default Downloads folder
   ytdlpPath: "",              // empty = resolve from PATH / default locations
