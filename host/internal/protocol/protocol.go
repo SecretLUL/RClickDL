@@ -77,6 +77,7 @@ type Response struct {
 	ETA         string  `json:"eta,omitempty"`
 	FilePath    string  `json:"filePath,omitempty"`
 	FileName    string  `json:"fileName,omitempty"`
+	Thumbnail   string  `json:"thumbnail,omitempty"`
 	UsedCookies bool    `json:"usedCookies,omitempty"`
 	Cancelled   bool    `json:"cancelled,omitempty"`
 	Code        string  `json:"code,omitempty"`

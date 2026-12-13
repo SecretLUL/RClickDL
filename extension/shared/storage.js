@@ -31,6 +31,7 @@ export async function addHistoryEntry(entry) {
     mode: entry.mode || "video",
     filePath: entry.filePath || "",
     fileName: entry.fileName || "",
+    thumbnail: entry.thumbnail || "",
     status: entry.status || "complete", // "complete" | "error"
     error: entry.error || "",
     timestamp: Date.now(),

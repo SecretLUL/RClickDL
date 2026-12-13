@@ -15,9 +15,10 @@ const (
 
 // MetaEvent holds extracted video metadata printed right before downloading.
 type MetaEvent struct {
-	Title    string
-	ID       string
-	Platform string
+	Title        string
+	ID           string
+	Platform     string
+	ThumbnailURL string
 }
 
 // ProgressEvent holds parsed yt-dlp download progress.
@@ -48,6 +49,9 @@ func ParseMetaLine(line string) (MetaEvent, bool) {
 	}
 	if len(parts) > 2 {
 		ev.Platform = cleanNA(parts[2])
+	}
+	if len(parts) > 3 {
+		ev.ThumbnailURL = cleanNA(parts[3])
 	}
 	return ev, true
 }

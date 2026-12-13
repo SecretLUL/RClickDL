@@ -73,7 +73,7 @@ func BuildArgs(req *protocol.Request, tmpDir string, ffmpegPath string, cookieFi
 		"--playlist-items", strconv.Itoa(mediaIndex),
 		"-P", tmpDir,
 		"-o", "%(title).80B [%(id)s].%(ext)s",
-		"--print", "before_dl:RCDL_META:%(title)s\t%(id)s\t%(extractor_key)s",
+		"--print", "before_dl:RCDL_META:%(title)s\t%(id)s\t%(extractor_key)s\t%(thumbnail)s",
 		"--print", "after_move:RCDL_FINAL:%(filepath)s",
 		"--progress-template", "download:RCDL_PROG:%(progress._percent_str)s\t%(progress._speed_str)s\t%(progress._eta_str)s",
 		"--progress-template", "postprocess:RCDL_POST:%(progress.status)s\t%(progress.postprocessor)s",

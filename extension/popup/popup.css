@@ -324,6 +324,60 @@ h2, h3 {
   color: var(--err);
 }
 
+.history-row {
+  gap: 9px;
+}
+
+.thumb-wrap {
+  position: relative;
+  width: 52px;
+  height: 32px;
+  border-radius: 5px;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+  border: 1px solid var(--border);
+  color: var(--accent);
+}
+
+.thumb-wrap.audio {
+  background: color-mix(in srgb, #9333ea 14%, var(--bg));
+  color: #a855f7;
+}
+
+.thumb-wrap.err {
+  background: color-mix(in srgb, var(--err) 14%, var(--bg));
+  color: var(--err);
+}
+
+.thumb-wrap.clickable {
+  cursor: pointer;
+}
+
+.thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.thumb-badge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: rgba(15, 18, 25, 0.82);
+  color: #ffffff;
+  letter-spacing: 0.03em;
+}
+
 .card-meta {
   margin-top: 4px;
   font-size: 11px;

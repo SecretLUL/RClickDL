@@ -321,6 +321,7 @@ async function handleHostEvent(msg) {
         mode: msg.mode || prev?.mode || "video",
         filePath: msg.filePath || "",
         fileName: msg.fileName || "",
+        thumbnail: msg.thumbnail || "",
         status: "complete",
       };
       if (!prev?.incognito) {

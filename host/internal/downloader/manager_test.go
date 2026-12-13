@@ -125,9 +125,15 @@ func TestProgressAndRetryParsing(t *testing.T) {
 		t.Fatalf("unexpected progress parse: ok=%v ev=%+v", ok, prog)
 	}
 
-	meta, ok := ParseMetaLine("RCDL_META:Cool Video\tabc123\tYoutube")
-	if !ok || meta.Title != "Cool Video" || meta.ID != "abc123" || meta.Platform != "Youtube" {
+	meta, ok := ParseMetaLine("RCDL_META:Cool Video\tabc123\tYoutube\thttps://i.ytimg.com/vi/abc123/hqdefault.jpg")
+	if !ok || meta.Title != "Cool Video" || meta.ID != "abc123" || meta.Platform != "Youtube" || meta.ThumbnailURL != "https://i.ytimg.com/vi/abc123/hqdefault.jpg" {
 		t.Fatalf("unexpected meta parse: ok=%v ev=%+v", ok, meta)
+	}
+	if !isValidCompactJPEG([]byte{0xFF, 0xD8, 0xFF, 0xE0}) {
+		t.Errorf("expected valid JPEG magic bytes to pass")
+	}
+	if isValidCompactJPEG([]byte("not-a-jpeg")) {
+		t.Errorf("expected invalid JPEG bytes to fail")
 	}
 
 	finalPath, ok := ParseFinalLine(`RCDL_FINAL:C:\Users\Test\Downloads\.rcdl-tmp-1\Cool [abc].mp4`)

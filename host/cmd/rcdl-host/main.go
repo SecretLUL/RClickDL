@@ -15,7 +15,7 @@ import (
 	"rcdl-host/internal/protocol"
 )
 
-const HostVersion = "1.0.2"
+const HostVersion = "1.0.3"
 
 func main() {
 	if len(os.Args) > 1 {

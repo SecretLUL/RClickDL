@@ -266,6 +266,8 @@ func (m *Manager) runJob(ctx context.Context, req *protocol.Request) {
 		title = strings.TrimSuffix(base, filepath.Ext(base))
 	}
 
+	thumbnail := generateThumbnailDataURL(ctx, ffmpegBin, finalPath, res.thumbnailURL)
+
 	_ = m.writer.Send(protocol.Response{
 		Type:        "download_complete",
 		ID:          req.ID,
@@ -273,6 +275,7 @@ func (m *Manager) runJob(ctx context.Context, req *protocol.Request) {
 		FileName:    filepath.Base(finalPath),
 		Title:       title,
 		Mode:        req.Mode,
+		Thumbnail:   thumbnail,
 		UsedCookies: res.usedCookies,
 	})
 }
@@ -282,6 +285,7 @@ type attemptResult struct {
 	tmpDir       string
 	title        string
 	platform     string
+	thumbnailURL string
 	stderr       string
 	usedCookies  bool
 	err          error
@@ -371,6 +375,9 @@ func (m *Manager) executeAttempt(
 			}
 			if meta.Platform != "" {
 				res.platform = meta.Platform
+			}
+			if meta.ThumbnailURL != "" {
+				res.thumbnailURL = meta.ThumbnailURL
 			}
 			_ = m.writer.Send(protocol.Response{
 				Type:        "download_started",

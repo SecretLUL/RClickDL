@@ -254,6 +254,92 @@ function formatStage(job) {
   return pct > 0 ? `Downloading ${pct}%` : "Starting…";
 }
 
+function createThumbFallbackIcon(kind) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 20 20");
+  svg.setAttribute("width", "15");
+  svg.setAttribute("height", "15");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.7");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+
+  if (kind === "error") {
+    const c = document.createElementNS(ns, "circle");
+    c.setAttribute("cx", "10");
+    c.setAttribute("cy", "10");
+    c.setAttribute("r", "7");
+    const l1 = document.createElementNS(ns, "path");
+    l1.setAttribute("d", "M10 6.5v4.2");
+    const l2 = document.createElementNS(ns, "path");
+    l2.setAttribute("d", "M10 13.7h.01");
+    svg.append(c, l1, l2);
+  } else if (kind === "audio") {
+    const p = document.createElementNS(ns, "path");
+    p.setAttribute("d", "M8 14.5V5.5l8-1.5v9");
+    const c1 = document.createElementNS(ns, "circle");
+    c1.setAttribute("cx", "6");
+    c1.setAttribute("cy", "14.5");
+    c1.setAttribute("r", "2");
+    const c2 = document.createElementNS(ns, "circle");
+    c2.setAttribute("cx", "14");
+    c2.setAttribute("cy", "13");
+    c2.setAttribute("r", "2");
+    svg.append(p, c1, c2);
+  } else {
+    const p = document.createElementNS(ns, "path");
+    p.setAttribute("d", "M7 5.5l8 4.5-8 4.5z");
+    p.setAttribute("fill", "currentColor");
+    p.setAttribute("stroke", "none");
+    svg.append(p);
+  }
+  return svg;
+}
+
+function buildHistoryThumb(item) {
+  const wrap = document.createElement("div");
+  wrap.className = "thumb-wrap";
+  if (item.status === "error") {
+    wrap.classList.add("err");
+  } else if (item.mode === "audio") {
+    wrap.classList.add("audio");
+  }
+
+  const hasValidThumb =
+    typeof item.thumbnail === "string" && item.thumbnail.startsWith("data:image/");
+
+  if (hasValidThumb && item.status !== "error") {
+    const img = document.createElement("img");
+    img.className = "thumb-img";
+    img.src = item.thumbnail;
+    img.alt = "";
+    img.loading = "lazy";
+    wrap.appendChild(img);
+  } else {
+    const kind = item.status === "error" ? "error" : item.mode === "audio" ? "audio" : "video";
+    wrap.appendChild(createThumbFallbackIcon(kind));
+  }
+
+  if (item.mode === "audio" && item.status !== "error") {
+    const tag = document.createElement("span");
+    tag.className = "thumb-badge";
+    tag.textContent = "AUDIO";
+    wrap.appendChild(tag);
+  }
+
+  if (item.status === "complete" && item.filePath) {
+    wrap.classList.add("clickable");
+    wrap.title = "Reveal in file manager";
+    wrap.addEventListener("click", () => {
+      browser.runtime.sendMessage({ type: "REVEAL_FILE", path: item.filePath });
+    });
+  }
+
+  return wrap;
+}
+
 function renderHistory(items) {
   el.historyList.textContent = "";
   const hasItems = Array.isArray(items) && items.length > 0;
@@ -267,26 +353,16 @@ function renderHistory(items) {
     card.className = "card";
 
     const top = document.createElement("div");
-    top.className = "card-row";
+    top.className = "card-row history-row";
 
-    const pill = document.createElement("span");
-    if (item.status === "error") {
-      pill.className = "pill err";
-      pill.textContent = "Error";
-    } else if (item.mode === "audio") {
-      pill.className = "pill audio";
-      pill.textContent = "Audio";
-    } else {
-      pill.className = "pill";
-      pill.textContent = "Video";
-    }
+    const thumb = buildHistoryThumb(item);
 
     const title = document.createElement("span");
     title.className = "card-title";
     title.textContent = item.fileName || item.title || item.url;
     title.title = item.filePath || item.url;
 
-    top.append(pill, title);
+    top.append(thumb, title);
 
     if (item.status === "complete" && item.filePath) {
       const showBtn = document.createElement("button");
