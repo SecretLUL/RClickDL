@@ -9,7 +9,9 @@ export const MENU_IDS = {
 
 export const DEFAULT_SETTINGS = {
   videoQuality: "compatible", // "compatible" | "max" | "original"
+  maxResolution: "best",      // "best" | "2160" | "1440" | "1080" | "720" | "480"
   audioFormat: "mp3",         // "mp3" | "m4a" | "opus"
+  embedThumbnail: true,       // embed thumbnail as cover art for audio downloads
   cookiePolicy: "smart",      // "smart" | "always" | "never"
   menuStyle: "single",        // "single" (1-click + Shift for audio) | "submenu"
   showOnAllPages: false,      // true = show context menu on any page as yt-dlp fallback

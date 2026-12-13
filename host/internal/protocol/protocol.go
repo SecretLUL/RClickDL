@@ -24,9 +24,11 @@ type Request struct {
 	ID                string `json:"id,omitempty"`
 	URL               string `json:"url,omitempty"`
 	PageURL           string `json:"pageUrl,omitempty"`
-	Mode              string `json:"mode,omitempty"`         // "video" | "audio"
-	VideoQuality      string `json:"videoQuality,omitempty"` // "compatible" | "max" | "original"
-	AudioFormat       string `json:"audioFormat,omitempty"`  // "mp3" | "m4a" | "opus"
+	Mode              string `json:"mode,omitempty"`          // "video" | "audio"
+	VideoQuality      string `json:"videoQuality,omitempty"`  // "compatible" | "max" | "original"
+	MaxResolution     string `json:"maxResolution,omitempty"` // "best" | "2160" | "1440" | "1080" | "720" | "480"
+	AudioFormat       string `json:"audioFormat,omitempty"`   // "mp3" | "m4a" | "opus"
+	EmbedThumbnail    bool   `json:"embedThumbnail,omitempty"`
 	MediaIndex        int    `json:"mediaIndex,omitempty"`   // 1-based index for carousels / multi-video posts
 	OutputDir         string `json:"outputDir,omitempty"`
 	CookiePolicy      string `json:"cookiePolicy,omitempty"` // "smart" | "always" | "never"

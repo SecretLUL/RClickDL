@@ -15,26 +15,25 @@
     </div>
     <div class="header-actions">
       <span id="host-dot" class="status-dot checking" title="Checking local host…"></span>
-      <button id="btn-open-folder" class="icon-btn" title="Open Downloads folder" aria-label="Open Downloads folder">
+      <button id="btn-open-folder" class="icon-btn" title="Open Downloads folder" aria-label="Open Downloads folder" type="button">
         <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
           <path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h4l1.5 2h6.5a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5v-9z"/>
-        </svg>
-      </button>
-      <button id="btn-settings" class="icon-btn" title="Settings &amp; Host status" aria-label="Settings">
-        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="10" cy="10" r="2.7"/>
-          <path d="M10 2.5v2M10 15.5v2M3.5 6.25l1.73 1M14.77 12.75l1.73 1M3.5 13.75l1.73-1M14.77 7.25l1.73-1"/>
         </svg>
       </button>
     </div>
   </header>
 
+  <nav class="tab-bar" role="tablist" aria-label="RClickDL navigation">
+    <button id="tab-downloads" class="tab-btn active" role="tab" aria-selected="true" aria-controls="view-main" type="button">Downloads</button>
+    <button id="tab-settings" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-settings" type="button">Settings</button>
+  </nav>
+
   <div id="host-banner" class="banner hidden"></div>
 
-  <main id="view-main" class="view">
+  <main id="view-main" class="view" role="tabpanel" aria-labelledby="tab-downloads">
     <section class="quick-bar">
-      <button id="btn-dl-video" class="btn btn-primary">Download Page Video</button>
-      <button id="btn-dl-audio" class="btn btn-secondary">Audio Only</button>
+      <button id="btn-dl-video" class="btn btn-primary" type="button">Download Page Video</button>
+      <button id="btn-dl-audio" class="btn btn-secondary" type="button">Audio Only</button>
     </section>
     <p class="tip-line">Right-click any video → <strong>Download video</strong> (<code>Shift+Click</code> for audio)</p>
 
@@ -48,25 +47,36 @@
     <section class="section">
       <div class="section-header">
         <h2>Recent</h2>
-        <button id="btn-clear-history" class="link-btn hidden">Clear</button>
+        <button id="btn-clear-history" class="link-btn hidden" type="button">Clear</button>
       </div>
       <div id="history-list" class="item-list"></div>
       <div id="history-empty" class="empty-state">No downloads yet. Right-click a video to grab it.</div>
     </section>
   </main>
 
-  <main id="view-settings" class="view hidden">
+  <main id="view-settings" class="view hidden" role="tabpanel" aria-labelledby="tab-settings">
     <div class="settings-top">
-      <button id="btn-back" class="link-btn">← Back</button>
-      <h2>Settings</h2>
+      <h2>Quality &amp; Format</h2>
       <span id="save-indicator" class="save-indicator">Saved</span>
     </div>
 
     <div class="form-group">
-      <label for="set-videoQuality">Video Quality</label>
+      <label for="set-maxResolution">Max Resolution</label>
+      <select id="set-maxResolution">
+        <option value="best">Best available (up to 4K)</option>
+        <option value="2160">2160p (4K)</option>
+        <option value="1440">1440p (2K)</option>
+        <option value="1080">1080p (Full HD)</option>
+        <option value="720">720p (HD)</option>
+        <option value="480">480p (SD)</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="set-videoQuality">Video Format</label>
       <select id="set-videoQuality">
         <option value="compatible">Compatible MP4 (H.264 + AAC)</option>
-        <option value="max">Max Quality MP4 (up to 4K)</option>
+        <option value="max">Max Quality MP4</option>
         <option value="original">Original Container (Best raw)</option>
       </select>
     </div>
@@ -79,6 +89,15 @@
         <option value="opus">Opus</option>
       </select>
     </div>
+
+    <div class="checkbox-group">
+      <label class="checkbox-row">
+        <input type="checkbox" id="set-embedThumbnail">
+        <span>Embed thumbnail as cover art (Audio)</span>
+      </label>
+    </div>
+
+    <div class="settings-divider"></div>
 
     <div class="form-group">
       <label for="set-cookiePolicy">Authentication / Cookies</label>
@@ -132,7 +151,10 @@
     <section class="health-card">
       <div class="section-header">
         <h3>Local Host Status</h3>
-        <button id="btn-recheck" class="link-btn">Re-check</button>
+        <div class="health-actions">
+          <button id="btn-setup-guide" class="link-btn" type="button">Setup</button>
+          <button id="btn-recheck" class="link-btn" type="button">Re-check</button>
+        </div>
       </div>
       <div id="health-details" class="health-grid">Checking…</div>
     </section>

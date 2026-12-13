@@ -90,14 +90,31 @@ func TestBuildArgsCompatibleAndAudio(t *testing.T) {
 	}
 
 	audioReq := &protocol.Request{
-		URL:         "https://www.youtube.com/watch?v=abc",
-		Mode:        "audio",
-		AudioFormat: "mp3",
+		URL:            "https://www.youtube.com/watch?v=abc",
+		Mode:           "audio",
+		AudioFormat:    "mp3",
+		EmbedThumbnail: true,
 	}
 	audioArgs := BuildArgs(audioReq, "/tmp/job2", "", "", 1)
-	for _, mustContain := range []string{"-x", "--audio-format", "mp3", "--audio-quality", "0"} {
+	for _, mustContain := range []string{"-x", "--audio-format", "mp3", "--audio-quality", "0", "--embed-thumbnail", "--convert-thumbnails", "jpg"} {
 		if !slices.Contains(audioArgs, mustContain) {
 			t.Errorf("expected audio args to contain %q; got %v", mustContain, audioArgs)
+		}
+	}
+
+	cappedReq := &protocol.Request{
+		URL:           "https://www.youtube.com/watch?v=abc",
+		Mode:          "video",
+		VideoQuality:  "compatible",
+		MaxResolution: "1080",
+	}
+	cappedArgs := BuildArgs(cappedReq, "/tmp/job3", "", "", 1)
+	for _, mustContain := range []string{
+		"bv*[height<=1080]+ba/b[height<=1080]/bv*+ba/b",
+		"vcodec:h264,res:1080,acodec:m4a",
+	} {
+		if !slices.Contains(cappedArgs, mustContain) {
+			t.Errorf("expected capped args to contain %q; got %v", mustContain, cappedArgs)
 		}
 	}
 }

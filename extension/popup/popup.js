@@ -4,20 +4,23 @@ const el = {
   hostDot: document.getElementById("host-dot"),
   hostBanner: document.getElementById("host-banner"),
   btnOpenFolder: document.getElementById("btn-open-folder"),
-  btnSettings: document.getElementById("btn-settings"),
-  btnBack: document.getElementById("btn-back"),
+  tabDownloads: document.getElementById("tab-downloads"),
+  tabSettings: document.getElementById("tab-settings"),
   btnDlVideo: document.getElementById("btn-dl-video"),
   btnDlAudio: document.getElementById("btn-dl-audio"),
   btnClearHistory: document.getElementById("btn-clear-history"),
   btnRecheck: document.getElementById("btn-recheck"),
+  btnSetupGuide: document.getElementById("btn-setup-guide"),
   activeSection: document.getElementById("active-section"),
   activeList: document.getElementById("active-list"),
   historyList: document.getElementById("history-list"),
   historyEmpty: document.getElementById("history-empty"),
   saveIndicator: document.getElementById("save-indicator"),
   healthDetails: document.getElementById("health-details"),
+  setMaxResolution: document.getElementById("set-maxResolution"),
   setVideoQuality: document.getElementById("set-videoQuality"),
   setAudioFormat: document.getElementById("set-audioFormat"),
+  setEmbedThumbnail: document.getElementById("set-embedThumbnail"),
   setCookiePolicy: document.getElementById("set-cookiePolicy"),
   setMenuStyle: document.getElementById("set-menuStyle"),
   setShowOnAllPages: document.getElementById("set-showOnAllPages"),
@@ -38,17 +41,23 @@ async function init() {
   checkHost();
 }
 
-function toggleSettings(show) {
-  el.viewMain.classList.toggle("hidden", show);
-  el.viewSettings.classList.toggle("hidden", !show);
+function switchTab(tabName) {
+  const showSettings = tabName === "settings";
+  el.viewMain.classList.toggle("hidden", showSettings);
+  el.viewSettings.classList.toggle("hidden", !showSettings);
+  el.tabDownloads.classList.toggle("active", !showSettings);
+  el.tabDownloads.setAttribute("aria-selected", String(!showSettings));
+  el.tabSettings.classList.toggle("active", showSettings);
+  el.tabSettings.setAttribute("aria-selected", String(showSettings));
 }
 
-el.btnSettings.addEventListener("click", () => {
-  const isShowing = !el.viewSettings.classList.contains("hidden");
-  toggleSettings(!isShowing);
-});
+el.tabDownloads.addEventListener("click", () => switchTab("downloads"));
+el.tabSettings.addEventListener("click", () => switchTab("settings"));
 
-el.btnBack.addEventListener("click", () => toggleSettings(false));
+el.btnSetupGuide.addEventListener("click", () => {
+  browser.runtime.sendMessage({ type: "OPEN_SETUP" });
+  window.close();
+});
 
 el.btnOpenFolder.addEventListener("click", () => {
   browser.runtime.sendMessage({ type: "OPEN_FOLDER" });
@@ -304,8 +313,10 @@ function renderHistory(items) {
 }
 
 function populateSettings(s) {
+  el.setMaxResolution.value = s.maxResolution || "best";
   el.setVideoQuality.value = s.videoQuality || "compatible";
   el.setAudioFormat.value = s.audioFormat || "mp3";
+  el.setEmbedThumbnail.checked = s.embedThumbnail !== false;
   el.setCookiePolicy.value = s.cookiePolicy || "smart";
   el.setMenuStyle.value = s.menuStyle || "single";
   el.setShowOnAllPages.checked = Boolean(s.showOnAllPages);
@@ -318,8 +329,10 @@ function populateSettings(s) {
 
 function readSettingsFromUI() {
   return {
+    maxResolution: el.setMaxResolution.value,
     videoQuality: el.setVideoQuality.value,
     audioFormat: el.setAudioFormat.value,
+    embedThumbnail: el.setEmbedThumbnail.checked,
     cookiePolicy: el.setCookiePolicy.value,
     menuStyle: el.setMenuStyle.value,
     showOnAllPages: el.setShowOnAllPages.checked,
@@ -347,8 +360,10 @@ function scheduleSave(recheckHost = false) {
 }
 
 for (const ctrl of [
+  el.setMaxResolution,
   el.setVideoQuality,
   el.setAudioFormat,
+  el.setEmbedThumbnail,
   el.setCookiePolicy,
   el.setMenuStyle,
   el.setShowOnAllPages,

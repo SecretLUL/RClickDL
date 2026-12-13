@@ -2,6 +2,7 @@ package downloader
 
 import (
 	"errors"
+	"fmt"
 	"net/url"
 	"strconv"
 	"strings"
@@ -100,23 +101,38 @@ func BuildArgs(req *protocol.Request, tmpDir string, ffmpegPath string, cookieFi
 			"--audio-format", audioFmt,
 			"--audio-quality", "0",
 		)
+		if req.EmbedThumbnail {
+			args = append(args,
+				"--embed-thumbnail",
+				"--convert-thumbnails", "jpg",
+			)
+		}
 	} else {
+		resCap := normalizeMaxResolution(req.MaxResolution)
+		formatExpr := "bv*+ba/b"
+		resSort := "res"
+		if resCap != "" {
+			formatExpr = fmt.Sprintf("bv*[height<=%s]+ba/b[height<=%s]/bv*+ba/b", resCap, resCap)
+			resSort = "res:" + resCap
+		}
+
 		quality := strings.ToLower(strings.TrimSpace(req.VideoQuality))
 		switch quality {
 		case "max":
 			args = append(args,
-				"-f", "bv*+ba/b",
-				"-S", "res,fps,ext:mp4:m4a",
+				"-f", formatExpr,
+				"-S", fmt.Sprintf("%s,fps,ext:mp4:m4a", resSort),
 				"--merge-output-format", "mp4",
 			)
 		case "original":
-			args = append(args,
-				"-f", "bv*+ba/b",
-			)
+			args = append(args, "-f", formatExpr)
+			if resCap != "" {
+				args = append(args, "-S", resSort)
+			}
 		default: // "compatible"
 			args = append(args,
-				"-f", "bv*+ba/b",
-				"-S", "vcodec:h264,res,acodec:m4a",
+				"-f", formatExpr,
+				"-S", fmt.Sprintf("vcodec:h264,%s,acodec:m4a", resSort),
 				"--merge-output-format", "mp4",
 			)
 		}
@@ -124,4 +140,13 @@ func BuildArgs(req *protocol.Request, tmpDir string, ffmpegPath string, cookieFi
 
 	args = append(args, "--", req.URL)
 	return args
+}
+
+func normalizeMaxResolution(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "2160", "1440", "1080", "720", "480":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		return ""
+	}
 }
