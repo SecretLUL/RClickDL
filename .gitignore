@@ -1,0 +1,21 @@
+# Build outputs
+dist/
+bin/
+*.exe
+*.xpi
+*.zip
+
+# Go host binaries
+host/rcdl-host
+host/rcdl-host.exe
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Secrets / AMO signing keys
+.env
+web-ext-artifacts/
