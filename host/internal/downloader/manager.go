@@ -150,6 +150,15 @@ func (m *Manager) runJob(ctx context.Context, req *protocol.Request) {
 		})
 		return
 	}
+	if req.Mode == "gif" && !hasFfmpeg && !isDirectGifURL(req.URL) {
+		_ = m.writer.Send(protocol.Response{
+			Type:  "download_error",
+			ID:    req.ID,
+			Code:  "MISSING_FFMPEG",
+			Error: "ffmpeg not found. ffmpeg is required to convert video clips to animated GIF.",
+		})
+		return
+	}
 
 	targetDir := strings.TrimSpace(req.OutputDir)
 	if targetDir == "" {
@@ -165,6 +174,13 @@ func (m *Manager) runJob(ctx context.Context, req *protocol.Request) {
 			Error: fmt.Sprintf("Cannot access output folder %q: %v", targetDir, err),
 		})
 		return
+	}
+
+	// Fast path for raw .gif image URLs (e.g. Giphy / Imgur / direct <img src="*.gif">).
+	if req.Mode == "gif" && isDirectGifURL(req.URL) {
+		if m.handleDirectGifJob(ctx, req, ffmpegBin, targetDir) {
+			return
+		}
 	}
 
 	cookiePolicy := strings.ToLower(strings.TrimSpace(req.CookiePolicy))
@@ -245,7 +261,32 @@ func (m *Manager) runJob(ctx context.Context, req *protocol.Request) {
 		return
 	}
 
-	finalPath, err := m.moveToTargetDir(res.producedPath, targetDir)
+	producedPath := res.producedPath
+	if req.Mode == "gif" && !strings.EqualFold(filepath.Ext(producedPath), ".gif") {
+		_ = m.writer.Send(protocol.Response{
+			Type:    "download_progress",
+			ID:      req.ID,
+			Stage:   "converting_gif",
+			Percent: 99,
+			Title:   res.title,
+		})
+		gifPath, convErr := convertVideoToGif(ctx, ffmpegBin, producedPath, res.tmpDir)
+		if convErr != nil {
+			if res.tmpDir != "" {
+				_ = os.RemoveAll(res.tmpDir)
+			}
+			_ = m.writer.Send(protocol.Response{
+				Type:  "download_error",
+				ID:    req.ID,
+				Code:  "GIF_CONVERSION_FAILED",
+				Error: convErr.Error(),
+			})
+			return
+		}
+		producedPath = gifPath
+	}
+
+	finalPath, err := m.moveToTargetDir(producedPath, targetDir)
 	// Always remove temporary job directory now that the file was moved.
 	if res.tmpDir != "" {
 		_ = os.RemoveAll(res.tmpDir)
@@ -474,6 +515,50 @@ func (m *Manager) moveToTargetDir(srcPath, targetDir string) (string, error) {
 		_ = os.Remove(srcPath)
 	}
 	return dest, nil
+}
+
+func (m *Manager) handleDirectGifJob(ctx context.Context, req *protocol.Request, ffmpegBin string, targetDir string) bool {
+	tmpDir, err := os.MkdirTemp(targetDir, ".rcdl-tmp-*")
+	if err != nil {
+		return false
+	}
+	defer os.RemoveAll(tmpDir)
+
+	_ = m.writer.Send(protocol.Response{
+		Type: "download_started",
+		ID:   req.ID,
+		URL:  req.URL,
+		Mode: "gif",
+	})
+
+	gifPath, title, err := downloadDirectGif(ctx, req.URL, tmpDir)
+	if err != nil {
+		// Fall back to yt-dlp if the URL didn't serve a raw GIF image directly.
+		return false
+	}
+
+	finalPath, err := m.moveToTargetDir(gifPath, targetDir)
+	if err != nil {
+		_ = m.writer.Send(protocol.Response{
+			Type:  "download_error",
+			ID:    req.ID,
+			Code:  "MOVE_FAILED",
+			Error: fmt.Sprintf("Downloaded GIF could not be saved: %v", err),
+		})
+		return true
+	}
+
+	thumb := generateThumbnailDataURL(ctx, ffmpegBin, finalPath, "")
+	_ = m.writer.Send(protocol.Response{
+		Type:      "download_complete",
+		ID:        req.ID,
+		FilePath:  finalPath,
+		FileName:  filepath.Base(finalPath),
+		Title:     title,
+		Mode:      "gif",
+		Thumbnail: thumb,
+	})
+	return true
 }
 
 func writeTempCookieFile(content string) (string, error) {

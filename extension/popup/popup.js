@@ -20,6 +20,7 @@ const el = {
   setMaxResolution: document.getElementById("set-maxResolution"),
   setVideoQuality: document.getElementById("set-videoQuality"),
   setAudioFormat: document.getElementById("set-audioFormat"),
+  setGifFormat: document.getElementById("set-gifFormat"),
   setEmbedThumbnail: document.getElementById("set-embedThumbnail"),
   setCookiePolicy: document.getElementById("set-cookiePolicy"),
   setMenuStyle: document.getElementById("set-menuStyle"),
@@ -249,7 +250,8 @@ function renderActive(jobs) {
 
 function formatStage(job) {
   if (job.stage === "queued") return "Queued…";
-  if (job.stage === "merging") return job.mode === "audio" ? "Converting audio…" : "Merging MP4…";
+  if (job.stage === "converting_gif") return "Converting to GIF…";
+  if (job.stage === "merging") return job.mode === "audio" ? "Converting audio…" : job.mode === "gif" ? "Converting to GIF…" : "Merging MP4…";
   if (job.stage === "retrying_cookies") return "Retrying with browser cookies…";
   const pct = Math.round(job.percent || 0);
   return pct > 0 ? `Downloading ${pct}%` : "Starting…";
@@ -328,6 +330,11 @@ function buildHistoryThumb(item) {
     tag.className = "thumb-badge";
     tag.textContent = "AUDIO";
     wrap.appendChild(tag);
+  } else if (item.mode === "gif" && item.status !== "error") {
+    const tag = document.createElement("span");
+    tag.className = "thumb-badge";
+    tag.textContent = "GIF";
+    wrap.appendChild(tag);
   }
 
   if (item.status === "complete" && item.filePath) {
@@ -393,6 +400,7 @@ function populateSettings(s) {
   el.setMaxResolution.value = s.maxResolution || "best";
   el.setVideoQuality.value = s.videoQuality || "compatible";
   el.setAudioFormat.value = s.audioFormat || "mp3";
+  el.setGifFormat.value = s.gifFormat || "gif";
   el.setEmbedThumbnail.checked = s.embedThumbnail !== false;
   el.setCookiePolicy.value = s.cookiePolicy || "smart";
   el.setMenuStyle.value = s.menuStyle || "single";
@@ -410,6 +418,7 @@ function readSettingsFromUI() {
     maxResolution: el.setMaxResolution.value,
     videoQuality: el.setVideoQuality.value,
     audioFormat: el.setAudioFormat.value,
+    gifFormat: el.setGifFormat.value,
     embedThumbnail: el.setEmbedThumbnail.checked,
     cookiePolicy: el.setCookiePolicy.value,
     menuStyle: el.setMenuStyle.value,
@@ -442,6 +451,7 @@ for (const ctrl of [
   el.setMaxResolution,
   el.setVideoQuality,
   el.setAudioFormat,
+  el.setGifFormat,
   el.setEmbedThumbnail,
   el.setCookiePolicy,
   el.setMenuStyle,

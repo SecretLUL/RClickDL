@@ -181,3 +181,15 @@ func TestMoveToTargetDirDeduplicates(t *testing.T) {
 		t.Fatalf("unexpected deduplicated destination: %s", dst2)
 	}
 }
+
+func TestGifHelpers(t *testing.T) {
+	if !isDirectGifURL("https://media.giphy.com/media/abc/giphy.gif?cid=123") {
+		t.Errorf("expected direct .gif URL to be recognized")
+	}
+	if isDirectGifURL("https://x.com/user/status/123456") {
+		t.Errorf("did not expect X status URL to be a direct .gif URL")
+	}
+	if got := sanitizeGifFilename("funny:gif?.gif"); got != "funny_gif_.gif" {
+		t.Errorf("unexpected sanitized gif filename: %q", got)
+	}
+}

@@ -24,7 +24,7 @@ type Request struct {
 	ID                string `json:"id,omitempty"`
 	URL               string `json:"url,omitempty"`
 	PageURL           string `json:"pageUrl,omitempty"`
-	Mode              string `json:"mode,omitempty"`          // "video" | "audio"
+	Mode              string `json:"mode,omitempty"`          // "video" | "audio" | "gif"
 	VideoQuality      string `json:"videoQuality,omitempty"`  // "compatible" | "max" | "original"
 	MaxResolution     string `json:"maxResolution,omitempty"` // "best" | "2160" | "1440" | "1080" | "720" | "480"
 	AudioFormat       string `json:"audioFormat,omitempty"`   // "mp3" | "m4a" | "opus"

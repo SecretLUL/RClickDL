@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS = {
   maxResolution: "best",      // "best" | "2160" | "1440" | "1080" | "720" | "480"
   audioFormat: "mp3",         // "mp3" | "m4a" | "opus"
   embedThumbnail: true,       // embed thumbnail as cover art for audio downloads
+  gifFormat: "gif",           // "gif" (animated .gif) | "mp4" (smaller video)
   cookiePolicy: "smart",      // "smart" | "always" | "never"
   menuStyle: "single",        // "single" (1-click + Shift for audio) | "submenu"
   injectCustomMenus: true,    // auto-inject into custom player right-click menus (YouTube, X, etc.)

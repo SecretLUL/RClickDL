@@ -117,11 +117,20 @@ browser.menus.onShown.addListener(async (info, tab) => {
       url: resolved.url,
       mediaIndex: resolved.mediaIndex || 1,
       platform: resolved.platform || "",
+      isGif: Boolean(resolved.isGif),
       pageUrl: resolved.pageUrl || info.pageUrl || tab.url,
       tabId: tab.id,
       cookieStoreId: tab.cookieStoreId,
       timestamp: Date.now(),
     };
+
+    const primaryLabel = resolved.isGif ? "Download GIF" : "Download video";
+    const labelTargetId = settings.menuStyle === "submenu" ? MENU_IDS.VIDEO : MENU_IDS.PRIMARY;
+    try {
+      await browser.menus.update(labelTargetId, { title: primaryLabel });
+    } catch {
+      // Ignore if menu closed before update completed
+    }
   }
 
   await setMenuVisibility(rootMenuId, visible);
@@ -137,6 +146,9 @@ async function setMenuVisibility(menuId, visible) {
 }
 
 function fallbackResolveWithoutContentScript(info, tab, settings) {
+  if (info.mediaType === "image" && info.srcUrl && /\.gif(\?|$)/i.test(info.srcUrl)) {
+    return { matched: true, url: info.srcUrl, mediaIndex: 1, isGif: true };
+  }
   if (info.mediaType === "video") {
     return { matched: true, url: info.pageUrl || tab.url, mediaIndex: 1 };
   }
@@ -163,7 +175,8 @@ browser.menus.onClicked.addListener(async (info, tab) => {
 
   if (!isAudioClick && !isVideoClick) return;
 
-  const mode = isAudioClick ? "audio" : "video";
+  const settings = await getSettings();
+  let mode = isAudioClick ? "audio" : "video";
   let target = lastResolvedMenuTarget;
 
   // Use cached resolution if fresh and from the same tab; otherwise resolve fallback.
@@ -172,10 +185,15 @@ browser.menus.onClicked.addListener(async (info, tab) => {
       url: info.linkUrl || info.pageUrl || tab?.url || "",
       mediaIndex: 1,
       platform: "",
+      isGif: Boolean(info.srcUrl && /\.gif(\?|$)/i.test(info.srcUrl)),
       pageUrl: info.pageUrl || tab?.url || "",
       tabId: tab?.id,
       cookieStoreId: tab?.cookieStoreId,
     };
+  }
+
+  if (target.isGif && !isAudioClick) {
+    mode = settings.gifFormat === "mp4" ? "video" : "gif";
   }
 
   if (!target.url) {
@@ -400,7 +418,12 @@ async function handleHostEvent(msg) {
 // -----------------------------------------------------------------------------
 async function notifyComplete(entry) {
   try {
-    const label = entry.mode === "audio" ? "Audio saved" : "Video saved";
+    const label =
+      entry.mode === "audio"
+        ? "Audio saved"
+        : entry.mode === "gif"
+        ? "GIF saved"
+        : "Video saved";
     const notifId = await browser.notifications.create({
       type: "basic",
       iconUrl: browser.runtime.getURL("icons/icon-96.png"),
@@ -470,7 +493,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
           pageUrl: typeof msg.pageUrl === "string" && msg.pageUrl ? msg.pageUrl : sender?.tab?.url || rawUrl,
           mediaIndex: Number.isInteger(msg.mediaIndex) && msg.mediaIndex >= 1 ? msg.mediaIndex : 1,
           platform: typeof msg.platform === "string" ? msg.platform : "",
-          mode: msg.mode === "audio" ? "audio" : "video",
+          mode: msg.mode === "audio" ? "audio" : msg.mode === "gif" ? "gif" : "video",
           cookieStoreId: sender?.tab?.cookieStoreId,
           incognito: Boolean(sender?.tab?.incognito),
         });
@@ -494,7 +517,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
           url: tab.url,
           pageUrl: tab.url,
           mediaIndex: 1,
-          mode: msg.mode === "audio" ? "audio" : "video",
+          mode: msg.mode === "audio" ? "audio" : msg.mode === "gif" ? "gif" : "video",
           cookieStoreId: tab.cookieStoreId,
           incognito: Boolean(tab.incognito),
         });

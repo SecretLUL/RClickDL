@@ -8,6 +8,7 @@
   let cachedSettings = {
     injectCustomMenus: true,
     menuStyle: "single",
+    gifFormat: "gif",
   };
 
   let activeObserver = null;
@@ -23,6 +24,7 @@
         cachedSettings = {
           injectCustomMenus: s.injectCustomMenus !== false,
           menuStyle: s.menuStyle === "submenu" ? "submenu" : "single",
+          gifFormat: s.gifFormat === "mp4" ? "mp4" : "gif",
         };
       })
       .catch(() => {});
@@ -37,6 +39,7 @@
       cachedSettings = {
         injectCustomMenus: next.injectCustomMenus !== false,
         menuStyle: next.menuStyle === "submenu" ? "submenu" : "single",
+        gifFormat: next.gifFormat === "mp4" ? "mp4" : "gif",
       };
     });
   }
@@ -113,7 +116,7 @@
         pageUrl: resolved.pageUrl || location.href,
         mediaIndex: resolved.mediaIndex || 1,
         platform: resolved.platform || "",
-        mode: mode === "audio" ? "audio" : "video",
+        mode: mode === "audio" ? "audio" : mode === "gif" ? "gif" : "video",
       })
       .catch(() => {});
   }
@@ -149,7 +152,11 @@
     return Math.hypot(dx, dy);
   }
 
-  function getDesiredItems() {
+  function getDesiredItems(resolved) {
+    if (resolved?.isGif) {
+      const gifMode = cachedSettings.gifFormat === "mp4" ? "video" : "gif";
+      return [{ mode: gifMode, label: "Download GIF", hint: "" }];
+    }
     if (cachedSettings.menuStyle === "submenu") {
       return [
         { mode: "video", label: "Download video", hint: "" },
@@ -189,7 +196,7 @@
 
     removeExistingInjected(panelMenu);
 
-    const items = getDesiredItems();
+    const items = getDesiredItems(resolved);
     const firstExisting = panelMenu.querySelector(`.ytp-menuitem:not([${MARK_ATTR}])`);
     const itemHeight = firstExisting ? Math.round(firstExisting.getBoundingClientRect().height) || 40 : 40;
 
@@ -288,25 +295,33 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Adapter 2: X / Twitter (React Portal [role="menu"] in #layers)
+  // Adapter 2: X / Twitter (React Portal [role="menu"] in #layers or player)
   // ---------------------------------------------------------------------------
   function tryInjectX(x, y, resolved) {
-    const root = document.querySelector("#layers") || document.body;
-    const menus = Array.from(root.querySelectorAll('[role="menu"]')).filter((m) => {
+    const menus = Array.from(document.querySelectorAll('[role="menu"]')).filter((m) => {
       if (!isVisible(m)) return false;
-      const items = m.querySelectorAll('[role="menuitem"]');
+      const items = m.querySelectorAll('[role="menuitem"], [tabindex="0"], button');
       if (items.length === 0) return false;
-      return distanceToRect(x, y, m.getBoundingClientRect()) < 260;
+      return distanceToRect(x, y, m.getBoundingClientRect()) < 300;
     });
     if (menus.length === 0) return false;
 
     menus.sort((a, b) => distanceToRect(x, y, a.getBoundingClientRect()) - distanceToRect(x, y, b.getBoundingClientRect()));
     const menu = menus[0];
-    const sampleItem = menu.querySelector(`[role="menuitem"]:not([${MARK_ATTR}])`);
+    const sampleItem =
+      menu.querySelector(`[role="menuitem"]:not([${MARK_ATTR}])`) ||
+      menu.querySelector(`[tabindex="0"]:not([${MARK_ATTR}])`) ||
+      menu.querySelector(`button:not([${MARK_ATTR}])`);
     if (!sampleItem) return false;
 
     const container = sampleItem.parentElement;
     if (!container) return false;
+
+    // If X's own menu mentions "GIF" (e.g. "Copy GIF address"), ensure GIF mode is active.
+    const effectiveResolved =
+      !resolved.isGif && /\bGIF\b/i.test(menu.textContent || "")
+        ? { ...resolved, isGif: true }
+        : resolved;
 
     removeExistingInjected(container);
 
@@ -320,7 +335,7 @@
       if (mask) mask.click();
     };
 
-    const items = getDesiredItems();
+    const items = getDesiredItems(effectiveResolved);
     const fragment = document.createDocumentFragment();
 
     for (const spec of items) {
@@ -370,8 +385,10 @@
         ev.preventDefault();
         ev.stopPropagation();
         const effectiveMode =
-          spec.mode === "video" && cachedSettings.menuStyle !== "submenu" && ev.shiftKey ? "audio" : spec.mode;
-        triggerDownload(resolved, effectiveMode, closeXMenu);
+          spec.mode === "video" && !effectiveResolved.isGif && cachedSettings.menuStyle !== "submenu" && ev.shiftKey
+            ? "audio"
+            : spec.mode;
+        triggerDownload(effectiveResolved, effectiveMode, closeXMenu);
       };
 
       row.addEventListener("mousedown", (ev) => {
@@ -457,7 +474,7 @@
       }, 20);
     };
 
-    const items = getDesiredItems();
+    const items = getDesiredItems(resolved);
     const fragment = document.createDocumentFragment();
 
     for (const spec of items) {

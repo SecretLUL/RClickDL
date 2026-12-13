@@ -101,31 +101,80 @@
   // ---------------------------------------------------------------------------
   // X / Twitter Resolver
   // ---------------------------------------------------------------------------
+  function isXGifPlayer(videoEl, videoContainer) {
+    const srcCandidates = [
+      videoEl?.currentSrc || "",
+      videoEl?.src || "",
+      videoEl?.querySelector?.("source")?.getAttribute?.("src") || "",
+    ];
+    for (const s of srcCandidates) {
+      if (/\/tweet_video\/|\.gif(\?|$)/i.test(s)) {
+        return true;
+      }
+    }
+
+    if (videoContainer) {
+      if (videoContainer.matches?.('[data-testid="gifPlayer"]') || videoContainer.querySelector?.('[data-testid="gifPlayer"]')) {
+        return true;
+      }
+      const ariaNodes = videoContainer.querySelectorAll("[aria-label]");
+      for (const n of ariaNodes) {
+        const lbl = n.getAttribute("aria-label") || "";
+        if (/\bGIF\b/i.test(lbl)) return true;
+      }
+      const badgeNodes = videoContainer.querySelectorAll("span, div");
+      for (const n of badgeNodes) {
+        if (n.childElementCount === 0 && n.textContent && n.textContent.trim() === "GIF") {
+          return true;
+        }
+      }
+      if (
+        videoEl &&
+        videoEl.loop &&
+        videoEl.muted &&
+        !videoContainer.querySelector('[role="slider"], [aria-label*="Seek" i]')
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function resolveX(target, stack, info) {
+    const xPlayerSel = '[data-testid="videoPlayer"], [data-testid="videoComponent"], [data-testid="previewInterstitial"], [data-testid="gifPlayer"]';
+    const findVideoContainerFrom = (el) => {
+      if (!el?.closest) return null;
+      const direct = el.closest(xPlayerSel);
+      if (direct) return direct;
+      const photo = el.closest('[data-testid="tweetPhoto"]');
+      if (photo && photo.querySelector("video")) return photo;
+      return null;
+    };
+
     const videoEl =
       findVideoInStack(target, stack) ||
-      target?.closest?.('[data-testid="videoPlayer"], [data-testid="videoComponent"], [data-testid="previewInterstitial"]')?.querySelector?.("video") ||
-      stack
-        .map((el) => el?.closest?.('[data-testid="videoPlayer"], [data-testid="videoComponent"]'))
-        .find(Boolean);
+      findVideoContainerFrom(target)?.querySelector?.("video") ||
+      stack.map((el) => findVideoContainerFrom(el)?.querySelector?.("video")).find(Boolean) ||
+      null;
 
     const videoContainer =
-      target?.closest?.('[data-testid="videoPlayer"], [data-testid="videoComponent"], [data-testid="previewInterstitial"]') ||
-      (videoEl && videoEl.closest?.('[data-testid="videoPlayer"], [data-testid="videoComponent"]')) ||
+      findVideoContainerFrom(target) ||
+      stack.map((el) => findVideoContainerFrom(el)).find(Boolean) ||
+      (videoEl && findVideoContainerFrom(videoEl)) ||
       videoEl;
 
-    // Also allow right-clicking a direct /status/ link if there's no video element under cursor?
-    // Keep feed clean: only match when clicking an actual video/player, OR a video link.
+    // Keep feed clean: only match when clicking an actual video/GIF player, OR a video link.
     if (!videoContainer) {
       if (info?.linkUrl && /\/(status|i\/status)\/\d+/i.test(info.linkUrl)) {
-        // Only if that link wraps a video
         const linkEl = target?.closest?.("a[href]");
-        if (linkEl && linkEl.querySelector("video, [data-testid='videoPlayer']")) {
+        if (linkEl && linkEl.querySelector("video, [data-testid='videoPlayer'], [data-testid='gifPlayer']")) {
+          const linkVid = linkEl.querySelector("video");
           return {
             matched: true,
             url: cleanXStatusUrl(info.linkUrl),
             mediaIndex: 1,
             platform: "X",
+            isGif: isXGifPlayer(linkVid, linkEl),
           };
         }
       }
@@ -166,6 +215,7 @@
       url: tweetUrl,
       mediaIndex,
       platform: "X",
+      isGif: isXGifPlayer(videoEl, videoContainer),
     };
   }
 
@@ -653,6 +703,26 @@
       }
     }
 
+    // 1b. Right-click on a direct animated .gif <img> element
+    const imgEl =
+      target?.tagName === "IMG"
+        ? target
+        : stack.find((el) => el && el.tagName === "IMG");
+    const gifImgUrl =
+      (info?.srcUrl && /\.gif(\?|$)/i.test(info.srcUrl) && info.srcUrl) ||
+      (imgEl?.currentSrc && /\.gif(\?|$)/i.test(imgEl.currentSrc) && imgEl.currentSrc) ||
+      (imgEl?.src && /\.gif(\?|$)/i.test(imgEl.src) && imgEl.src) ||
+      "";
+    if (gifImgUrl && /^https?:\/\//i.test(gifImgUrl)) {
+      return {
+        matched: true,
+        url: gifImgUrl,
+        mediaIndex: 1,
+        platform: location.hostname.replace(/^www\./, ""),
+        isGif: true,
+      };
+    }
+
     // 2. Right-click on (or over) an HTML5 <video> element or Reddit/Twitch/Vimeo player
     const videoEl = findVideoInStack(target, stack);
     const inPlayer =
@@ -664,6 +734,17 @@
       );
 
     if (inPlayer) {
+      const directSrc = videoEl?.currentSrc || videoEl?.src || info?.srcUrl || "";
+      const looksLikeGifVideo =
+        Boolean(
+          videoEl &&
+            videoEl.loop &&
+            videoEl.muted &&
+            (/\.gifv?(\?|$)|tenor\.com|giphy\.com|tweet_video/i.test(directSrc) ||
+              /tenor\.com|giphy\.com/i.test(location.hostname) ||
+              Boolean(target?.closest?.('[class*="gif" i], [data-testid*="gif" i]')))
+        );
+
       // On Reddit feeds, resolve the specific post permalink instead of /r/... feed URL!
       if (hostMatches(location.hostname, ["reddit.com"])) {
         const post = target?.closest?.("shreddit-post, [data-testid='post-container']");
@@ -676,13 +757,13 @@
             url: toAbsUrl(permalink),
             mediaIndex: 1,
             platform: "Reddit",
+            isGif: looksLikeGifVideo,
           };
         }
       }
 
       // If it's a direct non-blob <video src="https://..."> on an unknown site, prefer pageUrl on known platforms,
       // otherwise use the direct video src if it's a direct media file, else pageUrl.
-      const directSrc = videoEl?.currentSrc || videoEl?.src || info?.srcUrl || "";
       if (
         !hostMatches(location.hostname, KNOWN_LINK_HOSTS) &&
         directSrc &&
@@ -694,6 +775,7 @@
           url: directSrc,
           mediaIndex: 1,
           platform: location.hostname.replace(/^www\./, ""),
+          isGif: looksLikeGifVideo,
         };
       }
 
@@ -702,6 +784,7 @@
         url: location.href,
         mediaIndex: 1,
         platform: location.hostname.replace(/^www\./, ""),
+        isGif: looksLikeGifVideo,
       };
     }
 
@@ -772,11 +855,12 @@
 
     const anchor = target?.closest?.("a[href]") || elements.find((el) => el?.tagName === "A" && el.href);
     const videoEl = findVideoInStack(target, elements);
+    const imgEl = target?.tagName === "IMG" ? target : elements.find((el) => el?.tagName === "IMG");
     const info = {
       linkUrl: anchor?.href || "",
-      srcUrl: videoEl?.currentSrc || videoEl?.src || "",
+      srcUrl: videoEl?.currentSrc || videoEl?.src || imgEl?.currentSrc || imgEl?.src || "",
       pageUrl: location.href,
-      mediaType: videoEl ? "video" : "",
+      mediaType: videoEl ? "video" : imgEl ? "image" : "",
     };
 
     const host = location.hostname.toLowerCase();
