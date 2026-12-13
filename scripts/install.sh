@@ -66,7 +66,8 @@ write_manifest() {
   "path": "$BIN_TARGET",
   "type": "stdio",
   "allowed_extensions": [
-    "rclickdl@rcdl.local"
+    "rclickdl@rcdl.local",
+    "rclickdl-beta@rcdl.local"
   ]
 }
 EOF

@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [switch]$Sign,
+    [switch]$SignBeta,
     [switch]$AmoZip
 )
 
@@ -14,19 +15,41 @@ $Version = $Manifest.version
 
 New-Item -ItemType Directory -Path $DistDir -Force | Out-Null
 
-if ($Sign) {
+if ($Sign -or $SignBeta) {
     if (-not $env:AMO_JWT_ISSUER -or -not $env:AMO_JWT_SECRET) {
-        throw "Set AMO_JWT_ISSUER and AMO_JWT_SECRET environment variables before running -Sign. Generate them at https://addons.mozilla.org/developers/addon/api/key/"
+        throw "Set AMO_JWT_ISSUER and AMO_JWT_SECRET environment variables before running -Sign / -SignBeta. Generate them at https://addons.mozilla.org/developers/addon/api/key/"
     }
-    Write-Host "Signing unlisted XPI via Mozilla AMO (web-ext)..." -ForegroundColor Cyan
-    npx --yes web-ext sign `
-        --channel=unlisted `
-        --source-dir $ExtDir `
-        --artifacts-dir $DistDir `
-        --api-key $env:AMO_JWT_ISSUER `
-        --api-secret $env:AMO_JWT_SECRET
-    if ($LASTEXITCODE -ne 0) { throw "web-ext sign failed with exit code $LASTEXITCODE" }
-    Write-Host "Signed .xpi saved in $DistDir" -ForegroundColor Green
+
+    $sourceDir = $ExtDir
+    $tmpStage = $null
+    try {
+        if ($SignBeta) {
+            $tmpStage = Join-Path ([IO.Path]::GetTempPath()) ("rcdl-beta-" + [Guid]::NewGuid().ToString("N"))
+            Copy-Item -Path $ExtDir -Destination $tmpStage -Recurse -Force
+            $mPath = Join-Path $tmpStage "manifest.json"
+            $mRaw = Get-Content $mPath -Raw
+            $mRaw = $mRaw -replace '"rclickdl@rcdl\.local"', '"rclickdl-beta@rcdl.local"'
+            $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+            [IO.File]::WriteAllText($mPath, $mRaw, $utf8NoBom)
+            $sourceDir = $tmpStage
+            Write-Host "Signing unlisted Beta XPI (rclickdl-beta@rcdl.local) via Mozilla AMO..." -ForegroundColor Cyan
+        } else {
+            Write-Host "Signing unlisted XPI via Mozilla AMO (web-ext)..." -ForegroundColor Cyan
+        }
+
+        npx --yes web-ext sign `
+            --channel=unlisted `
+            --source-dir $sourceDir `
+            --artifacts-dir $DistDir `
+            --api-key $env:AMO_JWT_ISSUER `
+            --api-secret $env:AMO_JWT_SECRET
+        if ($LASTEXITCODE -ne 0) { throw "web-ext sign failed with exit code $LASTEXITCODE" }
+        Write-Host "Signed .xpi saved in $DistDir" -ForegroundColor Green
+    } finally {
+        if ($tmpStage -and (Test-Path $tmpStage)) {
+            Remove-Item -Path $tmpStage -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
     exit 0
 }
 

@@ -58,7 +58,7 @@ $manifestObj = [ordered]@{
     description        = "RClickDL (RCDL) local yt-dlp native messaging host"
     path               = $BinTarget
     type               = "stdio"
-    allowed_extensions = @("rclickdl@rcdl.local")
+    allowed_extensions = @("rclickdl@rcdl.local", "rclickdl-beta@rcdl.local")
 }
 $manifestJson = ($manifestObj | ConvertTo-Json -Depth 4) + "`n"
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
