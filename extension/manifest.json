@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "RClickDL",
   "short_name": "RCDL",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Right-click any video on X, YouTube, Instagram, TikTok, or yt-dlp supported sites to download it directly to your Downloads folder.",
   "homepage_url": "https://github.com/SecretLUL/RClickDL",
   "icons": {
