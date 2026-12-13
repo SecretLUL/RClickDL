@@ -88,13 +88,25 @@ async function refreshHistory() {
   renderHistory(state.history || []);
 }
 
-function showBanner(text, isWarn) {
+function showBanner(text, isWarn, actionLabel = "", onAction = null) {
+  el.hostBanner.textContent = "";
   if (!text) {
     el.hostBanner.classList.add("hidden");
-    el.hostBanner.textContent = "";
     return;
   }
-  el.hostBanner.textContent = text;
+  const msgSpan = document.createElement("span");
+  msgSpan.textContent = text;
+  el.hostBanner.appendChild(msgSpan);
+
+  if (actionLabel && typeof onAction === "function") {
+    const actionBtn = document.createElement("button");
+    actionBtn.type = "button";
+    actionBtn.className = "banner-action";
+    actionBtn.textContent = actionLabel;
+    actionBtn.addEventListener("click", onAction);
+    el.hostBanner.appendChild(actionBtn);
+  }
+
   el.hostBanner.classList.toggle("warn", Boolean(isWarn));
   el.hostBanner.classList.remove("hidden");
 }
@@ -107,11 +119,13 @@ async function checkHost() {
   if (!status?.connected) {
     el.hostDot.className = "status-dot err";
     el.hostDot.title = "Native host not connected";
-    showBanner("Local host not connected. Run install.ps1 (Windows) or install.sh (Linux).", false);
+    showBanner("Local companion host is not installed.", false, "Setup Host →", () => {
+      browser.runtime.sendMessage({ type: "OPEN_SETUP" });
+      window.close();
+    });
     el.healthDetails.textContent = "";
     const row = document.createElement("div");
     row.className = "health-row";
-    row.innerHTML = "";
     const k = document.createElement("span");
     k.textContent = "Native Host";
     const v = document.createElement("span");

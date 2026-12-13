@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [switch]$Sign
+    [switch]$Sign,
+    [switch]$AmoZip
 )
 
 $ErrorActionPreference = "Stop"
@@ -29,14 +30,18 @@ if ($Sign) {
     exit 0
 }
 
-$OutXpi = Join-Path $DistDir "rclickdl-$Version.xpi"
-if (Test-Path $OutXpi) { Remove-Item $OutXpi -Force }
+$OutFile = if ($AmoZip) {
+    Join-Path $DistDir "rclickdl-$Version-amo.zip"
+} else {
+    Join-Path $DistDir "rclickdl-$Version.xpi"
+}
+if (Test-Path $OutFile) { Remove-Item $OutFile -Force }
 
-# Build standard ZIP with forward-slash entry names (compatible with Firefox on Windows & Linux)
+# Build standard ZIP with forward-slash entry names (compatible with AMO & Firefox on Windows/Linux)
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-$zip = [System.IO.Compression.ZipFile]::Open($OutXpi, [System.IO.Compression.ZipArchiveMode]::Create)
+$zip = [System.IO.Compression.ZipFile]::Open($OutFile, [System.IO.Compression.ZipArchiveMode]::Create)
 try {
     $files = Get-ChildItem -Path $ExtDir -Recurse -File
     foreach ($file in $files) {
@@ -52,6 +57,10 @@ try {
     $zip.Dispose()
 }
 
-Write-Host "Packaged unsigned extension: $OutXpi" -ForegroundColor Green
-Write-Host "For permanent installation in Firefox Release, sign unlisted with:" -ForegroundColor Yellow
-Write-Host "  .\scripts\package.ps1 -Sign"
+if ($AmoZip) {
+    Write-Host "Packaged AMO submission archive: $OutFile" -ForegroundColor Green
+    Write-Host "Upload at: https://addons.mozilla.org/developers/addon/submit/distribution" -ForegroundColor Cyan
+} else {
+    Write-Host "Packaged unsigned extension: $OutFile" -ForegroundColor Green
+    Write-Host "For AMO submission zip: .\scripts\package.ps1 -AmoZip" -ForegroundColor Yellow
+}

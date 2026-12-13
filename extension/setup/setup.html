@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RClickDL — Companion Host Setup</title>
+  <link rel="stylesheet" href="setup.css">
+</head>
+<body>
+  <main class="container">
+    <header class="hero">
+      <div class="brand">
+        <img src="../icons/icon-96.png" alt="" width="44" height="44" class="logo">
+        <div>
+          <h1>RClickDL Setup</h1>
+          <p class="subtitle">Install the local companion host once to enable 1-click video downloads.</p>
+        </div>
+      </div>
+      <div id="status-pill" class="status-pill checking">Checking local host…</div>
+    </header>
+
+    <section id="ready-banner" class="ready-banner hidden">
+      <div class="ready-title">Local host is connected and ready</div>
+      <p id="ready-details" class="ready-details"></p>
+      <p class="ready-hint">Right-click any video on YouTube, X, Instagram, TikTok, or other supported sites and click <strong>Download video</strong> (hold <code>Shift</code> for audio only).</p>
+    </section>
+
+    <section class="card">
+      <div class="os-tabs" role="tablist">
+        <button id="tab-win" class="os-tab active" role="tab" aria-selected="true" type="button">Windows</button>
+        <button id="tab-linux" class="os-tab" role="tab" aria-selected="false" type="button">Linux</button>
+      </div>
+
+      <div id="panel-win" class="os-panel">
+        <p class="step-label">1. Open <strong>PowerShell</strong> and run this command:</p>
+        <div class="cmd-box">
+          <code id="cmd-win">irm https://raw.githubusercontent.com/SecretLUL/RClickDL/main/scripts/install.ps1 | iex</code>
+          <button id="copy-win" class="copy-btn" type="button">Copy</button>
+        </div>
+        <p class="note">Downloads the prebuilt <code>rcdl-host.exe</code> from GitHub Releases, registers it with Firefox, and can install <code>yt-dlp</code> &amp; <code>ffmpeg</code> via <code>winget</code>. No Go or Git required.</p>
+      </div>
+
+      <div id="panel-linux" class="os-panel hidden">
+        <p class="step-label">1. Open a <strong>Terminal</strong> and run this command:</p>
+        <div class="cmd-box">
+          <code id="cmd-linux">curl -fsSL https://raw.githubusercontent.com/SecretLUL/RClickDL/main/scripts/install.sh | bash</code>
+          <button id="copy-linux" class="copy-btn" type="button">Copy</button>
+        </div>
+        <p class="note">Downloads the prebuilt <code>rcdl-host</code> binary (amd64/arm64) from GitHub Releases, registers Firefox native messaging, and checks for <code>yt-dlp</code> &amp; <code>ffmpeg</code>.</p>
+      </div>
+
+      <div class="actions">
+        <button id="btn-recheck" class="btn btn-primary" type="button">Check Connection</button>
+        <a class="btn btn-secondary" href="https://github.com/SecretLUL/RClickDL/releases/latest" target="_blank" rel="noopener noreferrer">Download from GitHub Releases</a>
+        <a class="btn btn-secondary" href="https://github.com/SecretLUL/RClickDL#readme" target="_blank" rel="noopener noreferrer">Documentation</a>
+      </div>
+
+      <div id="check-details" class="details-grid hidden"></div>
+    </section>
+
+    <section class="privacy-note">
+      <h2>Local &amp; Private</h2>
+      <p>RClickDL has no external backend servers, accounts, or analytics. When you click <strong>Download video</strong>, the extension only passes the video URL (and optional session cookies for sites like X/Instagram/TikTok) locally to <code>rcdl-host</code>, which invokes <code>yt-dlp</code> on your machine and immediately deletes temporary cookie files.</p>
+    </section>
+  </main>
+
+  <script type="module" src="setup.js"></script>
+</body>
+</html>

@@ -123,6 +123,10 @@ body {
 }
 
 .banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding: 8px 12px;
   font-size: 12px;
   border-bottom: 1px solid var(--border);
@@ -133,6 +137,24 @@ body {
 .banner.warn {
   background: color-mix(in srgb, var(--warn) 12%, var(--bg));
   color: var(--warn);
+}
+
+.banner-action {
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  border-radius: 5px;
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.banner-action:hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
 }
 
 .view {

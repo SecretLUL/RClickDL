@@ -2,9 +2,11 @@
 set -euo pipefail
 
 SIGN=0
-if [[ "${1:-}" == "--sign" ]]; then
-  SIGN=1
-fi
+AMO_ZIP=0
+case "${1:-}" in
+  --sign) SIGN=1 ;;
+  --amo) AMO_ZIP=1 ;;
+esac
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -31,10 +33,18 @@ if [[ "$SIGN" -eq 1 ]]; then
 fi
 
 VERSION="$(grep -oE '"version"\s*:\s*"[^"]+"' "$EXT_DIR/manifest.json" | head -n1 | cut -d'"' -f4)"
-OUT_XPI="$DIST_DIR/rclickdl-${VERSION}.xpi"
-rm -f "$OUT_XPI"
+if [[ "$AMO_ZIP" -eq 1 ]]; then
+  OUT_FILE="$DIST_DIR/rclickdl-${VERSION}-amo.zip"
+else
+  OUT_FILE="$DIST_DIR/rclickdl-${VERSION}.xpi"
+fi
+rm -f "$OUT_FILE"
 
-(cd "$EXT_DIR" && zip -qr "$OUT_XPI" .)
-echo "Packaged unsigned extension: $OUT_XPI"
-echo "For permanent installation in Firefox Release, sign unlisted with:"
-echo "  ./scripts/package.sh --sign"
+(cd "$EXT_DIR" && zip -qr "$OUT_FILE" .)
+if [[ "$AMO_ZIP" -eq 1 ]]; then
+  echo "Packaged AMO submission archive: $OUT_FILE"
+  echo "Upload at: https://addons.mozilla.org/developers/addon/submit/distribution"
+else
+  echo "Packaged unsigned extension: $OUT_FILE"
+  echo "For AMO submission zip: ./scripts/package.sh --amo"
+fi

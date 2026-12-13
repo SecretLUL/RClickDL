@@ -53,9 +53,20 @@ async function rebuildMenus() {
   }
 }
 
-browser.runtime.onInstalled.addListener(() => {
+browser.runtime.onInstalled.addListener((details) => {
   rebuildMenus().catch((err) => console.error("[RCDL] rebuildMenus error:", err));
+  if (details?.reason === "install") {
+    openSetupIfHostMissing().catch(() => {});
+  }
 });
+
+async function openSetupIfHostMissing() {
+  try {
+    await nativeClient.request({ type: "ping" }, 3000);
+  } catch {
+    await browser.tabs.create({ url: browser.runtime.getURL("setup/setup.html") });
+  }
+}
 
 browser.runtime.onStartup.addListener(() => {
   rebuildMenus().catch((err) => console.error("[RCDL] rebuildMenus error:", err));
@@ -179,13 +190,14 @@ browser.menus.onClicked.addListener(async (info, tab) => {
     platform: target.platform || "",
     mode,
     cookieStoreId: target.cookieStoreId || tab?.cookieStoreId,
+    incognito: Boolean(tab?.incognito),
   });
 });
 
 // -----------------------------------------------------------------------------
 // Core Download Dispatcher
 // -----------------------------------------------------------------------------
-async function startDownload({ url, pageUrl, mediaIndex = 1, platform = "", mode = "video", cookieStoreId }) {
+async function startDownload({ url, pageUrl, mediaIndex = 1, platform = "", mode = "video", cookieStoreId, incognito = false }) {
   const settings = await getSettings();
   const id = `rcdl-${Date.now()}-${++jobSeq}`;
 
@@ -208,6 +220,7 @@ async function startDownload({ url, pageUrl, mediaIndex = 1, platform = "", mode
     percent: 0,
     speed: "",
     eta: "",
+    incognito: Boolean(incognito),
     startedAt: Date.now(),
   };
 
@@ -236,14 +249,16 @@ async function startDownload({ url, pageUrl, mediaIndex = 1, platform = "", mode
     activeJobs.delete(id);
     badge.flashError(activeJobs);
     const errMsg = err?.message || "Failed to connect to RClickDL native host.";
-    await addHistoryEntry({
-      id,
-      url,
-      title: job.title,
-      mode,
-      status: "error",
-      error: errMsg,
-    });
+    if (!job.incognito) {
+      await addHistoryEntry({
+        id,
+        url,
+        title: job.title,
+        mode,
+        status: "error",
+        error: errMsg,
+      });
+    }
     if (settings.notifyOnError) {
       notifyError("RClickDL host error", errMsg);
     }
@@ -306,7 +321,9 @@ async function handleHostEvent(msg) {
         fileName: msg.fileName || "",
         status: "complete",
       };
-      await addHistoryEntry(entry);
+      if (!prev?.incognito) {
+        await addHistoryEntry(entry);
+      }
       broadcastState();
 
       const settings = await getSettings();
@@ -328,14 +345,16 @@ async function handleHostEvent(msg) {
 
       badge.flashError(activeJobs);
       const errMsg = msg.error || "Download failed";
-      await addHistoryEntry({
-        id: msg.id,
-        url: prev?.url || msg.url || "",
-        title: prev?.title || "Download",
-        mode: prev?.mode || "video",
-        status: "error",
-        error: errMsg,
-      });
+      if (!prev?.incognito) {
+        await addHistoryEntry({
+          id: msg.id,
+          url: prev?.url || msg.url || "",
+          title: prev?.title || "Download",
+          mode: prev?.mode || "video",
+          status: "error",
+          error: errMsg,
+        });
+      }
       broadcastState();
 
       const settings = await getSettings();
@@ -349,14 +368,16 @@ async function handleHostEvent(msg) {
       if (activeJobs.size > 0) {
         const errMsg = msg.error || "Native host disconnected unexpectedly.";
         for (const job of activeJobs.values()) {
-          await addHistoryEntry({
-            id: job.id,
-            url: job.url,
-            title: job.title,
-            mode: job.mode,
-            status: "error",
-            error: errMsg,
-          });
+          if (!job.incognito) {
+            await addHistoryEntry({
+              id: job.id,
+              url: job.url,
+              title: job.title,
+              mode: job.mode,
+              status: "error",
+              error: errMsg,
+            });
+          }
         }
         activeJobs.clear();
         badge.flashError(activeJobs);
@@ -455,6 +476,7 @@ browser.runtime.onMessage.addListener((msg) => {
           mediaIndex: 1,
           mode: msg.mode === "audio" ? "audio" : "video",
           cookieStoreId: tab.cookieStoreId,
+          incognito: Boolean(tab.incognito),
         });
         return { ok: true };
       })();
@@ -517,6 +539,12 @@ browser.runtime.onMessage.addListener((msg) => {
     case "CLEAR_HISTORY":
       return (async () => {
         await clearHistory();
+        return { ok: true };
+      })();
+
+    case "OPEN_SETUP":
+      return (async () => {
+        await browser.tabs.create({ url: browser.runtime.getURL("setup/setup.html") });
         return { ok: true };
       })();
 
