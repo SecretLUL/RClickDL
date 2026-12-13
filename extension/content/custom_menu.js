@@ -166,10 +166,19 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Adapter 1: YouTube (.ytp-popup.ytp-contextmenu)
+  // Adapter 1: YouTube (.ytp-contextmenu)
   // ---------------------------------------------------------------------------
+  function isYouTubeMenuOpen(el) {
+    if (!el || !el.isConnected) return false;
+    const style = window.getComputedStyle(el);
+    // YouTube fades .ytp-contextmenu from opacity 0 -> 1 on open, so do NOT reject opacity === 0.
+    if (style.display === "none" || style.visibility === "hidden") return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 40 && rect.height > 20;
+  }
+
   function tryInjectYouTube(x, y, resolved) {
-    const popups = Array.from(document.querySelectorAll(".ytp-popup.ytp-contextmenu")).filter(isVisible);
+    const popups = Array.from(document.querySelectorAll(".ytp-contextmenu")).filter(isYouTubeMenuOpen);
     if (popups.length === 0) return false;
 
     popups.sort((a, b) => distanceToRect(x, y, a.getBoundingClientRect()) - distanceToRect(x, y, b.getBoundingClientRect()));
@@ -181,7 +190,7 @@
     removeExistingInjected(panelMenu);
 
     const items = getDesiredItems();
-    const firstExisting = panelMenu.querySelector(".ytp-menuitem");
+    const firstExisting = panelMenu.querySelector(`.ytp-menuitem:not([${MARK_ATTR}])`);
     const itemHeight = firstExisting ? Math.round(firstExisting.getBoundingClientRect().height) || 40 : 40;
 
     const closeYouTubeMenu = () => {
@@ -191,32 +200,45 @@
 
     const fragment = document.createDocumentFragment();
     for (const spec of items) {
-      const row = document.createElement("div");
-      row.className = "ytp-menuitem";
-      row.setAttribute("role", "menuitem");
-      row.setAttribute("tabindex", "0");
-      row.setAttribute(MARK_ATTR, spec.mode);
+      let row;
+      let iconWrap;
+      let labelEl;
+      let contentEl;
 
-      const iconWrap = document.createElement("div");
-      iconWrap.className = "ytp-menuitem-icon";
-      iconWrap.style.display = "flex";
-      iconWrap.style.alignItems = "center";
-      iconWrap.style.justifyContent = "center";
-      iconWrap.appendChild(spec.mode === "audio" ? createAudioSvg(20, "#ffffff") : createDownloadSvg(20, "#ffffff"));
-
-      const labelEl = document.createElement("div");
-      labelEl.className = "ytp-menuitem-label";
-      labelEl.textContent = spec.label;
-
-      const contentEl = document.createElement("div");
-      contentEl.className = "ytp-menuitem-content";
-      if (spec.hint) {
-        contentEl.textContent = spec.hint;
-        contentEl.style.fontSize = "11px";
-        contentEl.style.opacity = "0.65";
+      if (firstExisting) {
+        // Clone an authentic YouTube menu item to preserve 100% of YouTube's table layout & styles.
+        row = firstExisting.cloneNode(true);
+        row.removeAttribute("aria-checked");
+        iconWrap = row.querySelector(".ytp-menuitem-icon");
+        labelEl = row.querySelector(".ytp-menuitem-label");
+        contentEl = row.querySelector(".ytp-menuitem-content");
+        if (iconWrap) iconWrap.textContent = "";
+        if (contentEl) contentEl.textContent = "";
+      } else {
+        row = document.createElement("div");
+        row.className = "ytp-menuitem";
+        row.setAttribute("role", "menuitem");
+        row.setAttribute("tabindex", "0");
+        iconWrap = document.createElement("div");
+        iconWrap.className = "ytp-menuitem-icon";
+        labelEl = document.createElement("div");
+        labelEl.className = "ytp-menuitem-label";
+        contentEl = document.createElement("div");
+        contentEl.className = "ytp-menuitem-content";
+        row.append(iconWrap, labelEl, contentEl);
       }
 
-      row.append(iconWrap, labelEl, contentEl);
+      row.setAttribute(MARK_ATTR, spec.mode);
+      if (spec.hint) {
+        row.title = spec.hint;
+      }
+
+      if (iconWrap) {
+        iconWrap.appendChild(spec.mode === "audio" ? createAudioSvg(24, "#ffffff") : createDownloadSvg(24, "#ffffff"));
+      }
+      if (labelEl) {
+        labelEl.textContent = spec.label;
+      }
 
       const activate = (ev) => {
         ev.preventDefault();
@@ -240,14 +262,16 @@
     // Prepend right at the top of YouTube's context menu for instant 1-click reach.
     panelMenu.insertBefore(fragment, panelMenu.firstChild);
 
-    // Compute exact height from actual menu items so repeat right-clicks never drift or clip.
+    // Measure actual table height after insertion so nothing clips or scrolls.
+    panelMenu.style.height = "auto";
+    const measuredMenuHeight = Math.ceil(panelMenu.getBoundingClientRect().height);
     const totalItems = panelMenu.querySelectorAll(".ytp-menuitem").length;
-    const naturalHeight = totalItems * itemHeight + 16;
+    const naturalHeight = Math.max(measuredMenuHeight, totalItems * itemHeight + 16);
     if (naturalHeight > 0) {
-      const targetHeight = Math.min(Math.round(naturalHeight), Math.max(200, window.innerHeight - 24));
+      const targetHeight = Math.min(naturalHeight, Math.max(200, window.innerHeight - 24));
       popup.style.height = `${targetHeight}px`;
       if (panel) panel.style.height = `${targetHeight}px`;
-      panelMenu.style.height = `${Math.max(itemHeight, targetHeight - 16)}px`;
+      panelMenu.style.height = `${targetHeight}px`;
 
       // Shift menu upward slightly if adding items pushed it past the bottom viewport edge.
       const rect = popup.getBoundingClientRect();
@@ -382,7 +406,7 @@
   function findGenericMenuCandidate(x, y) {
     const candidates = Array.from(document.querySelectorAll(GENERIC_MENU_SELECTOR)).filter((el) => {
       if (!isVisible(el)) return false;
-      if (el.closest("header, nav, footer")) return false;
+      if (el.closest("header, nav, footer, .ytp-contextmenu")) return false;
       const rect = el.getBoundingClientRect();
       if (rect.width < 90 || rect.width > 480 || rect.height < 24 || rect.height > 620) return false;
       if (distanceToRect(x, y, rect) > 260) return false;
@@ -532,7 +556,7 @@
   function attemptInjection(x, y, resolved) {
     const host = location.hostname.toLowerCase();
     if (host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtu.be") {
-      if (tryInjectYouTube(x, y, resolved)) return true;
+      return tryInjectYouTube(x, y, resolved);
     }
     if (host === "x.com" || host.endsWith(".x.com") || host === "twitter.com" || host.endsWith(".twitter.com")) {
       if (tryInjectX(x, y, resolved)) return true;
